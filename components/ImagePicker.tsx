@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import clsx from "clsx";
+import { readJsonResponse } from "@/lib/readJsonResponse";
 import { Button } from "./ui";
 
 interface Props {
@@ -10,22 +11,6 @@ interface Props {
   help?: string;
   multiple?: boolean;
   onPicked: (urls: string[]) => void;
-}
-
-async function readJsonResponse<T = any>(response: Response): Promise<T> {
-  const raw = await response.text();
-  const hasBody = raw.trim().length > 0;
-  if (!hasBody) {
-    if (response.ok) {
-      throw new Error("Upload endpoint returned an empty response.");
-    }
-    throw new Error(response.statusText || `Upload failed (${response.status})`);
-  }
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    throw new Error(raw);
-  }
 }
 
 export default function ImagePicker({ label, help, multiple, onPicked }: Props) {

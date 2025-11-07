@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { toast } from 'sonner';
+import { readJsonResponse } from '@/lib/readJsonResponse';
 import Spinner from './Spinner';
 
 interface UploadDropzoneProps {
@@ -53,14 +54,14 @@ export default function UploadDropzone({
             method: 'POST',
             body
           });
-
+          const payload = await readJsonResponse<{ url?: string; error?: string }>(response);
           if (!response.ok) {
-            const message = await response.text();
-            throw new Error(message || 'Upload failed');
+            throw new Error(payload?.error || 'Upload failed');
           }
-
-          const data = (await response.json()) as { url: string };
-          uploaded.push({ name: file.name, url: data.url });
+          if (!payload?.url) {
+            throw new Error('Upload response missing a file URL.');
+          }
+          uploaded.push({ name: file.name, url: payload.url });
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Unable to upload file';
           toast.error(message);
