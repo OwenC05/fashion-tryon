@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
-import { existsSync } from "fs";
+import { put } from "@vercel/blob";
 
 export const dynamic = "force-dynamic";
 
@@ -21,27 +19,22 @@ export async function POST(req: Request) {
   }
 
   try {
-    // Convert file to buffer
+    const filename = buildFilename(file);
+    const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    // Create uploads directory in public folder if it doesn't exist
-    const uploadsDir = join(process.cwd(), "public", "uploads");
-    if (!existsSync(uploadsDir)) {
-      await mkdir(uploadsDir, { recursive: true });
+    if (token) {
+      const blob = await put(`uploads/${filename}`, buffer, {
+        access: "public",
+        contentType: file.type,
+        token,
+      });
+      return NextResponse.json({ url: blob.url, kind: "blob" });
     }
 
-    // Generate unique filename
-    const ext = (file.name.split(".").pop() || "png").toLowerCase();
-    const filename = `${crypto.randomUUID()}.${ext}`;
-    const filepath = join(uploadsDir, filename);
-
-    // Write file to disk
-    await writeFile(filepath, buffer);
-
-    // Return public URL
-    const url = `/uploads/${filename}`;
-    return NextResponse.json({ url });
+    const dataUri = `data:${file.type};base64,${buffer.toString("base64")}`;
+    return NextResponse.json({ url: dataUri, kind: "data-uri" });
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json(
@@ -49,4 +42,10 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+}
+
+function buildFilename(file: File) {
+  const fallback = file.type?.split("/")[1] || "png";
+  const ext = (file.name?.split(".").pop() || fallback).toLowerCase();
+  return `${crypto.randomUUID()}.${ext}`;
 }

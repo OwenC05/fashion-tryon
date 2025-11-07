@@ -188,7 +188,7 @@ export default function Page() {
 
       <footer className="opacity-50 text-xs pt-8">
         Pro tip: for on-model garment photos, your API route can pass{" "}
-        <code>garment_photo_type: "model"</code> for best results.
+        <code>garment_photo_type: &quot;model&quot;</code> for best results.
       </footer>
     </main>
   );
