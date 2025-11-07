@@ -12,13 +12,23 @@ const parsed = EnvSchema.parse({
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL
 });
 
+function normalizeToken(token?: string | null) {
+  if (!token) return '';
+  const trimmed = token.trim();
+  if (!trimmed) return '';
+  if (/^your[_-]?/i.test(trimmed)) return '';
+  return trimmed;
+}
+
+const blobToken = normalizeToken(parsed.BLOB_READ_WRITE_TOKEN);
+
 export const siteUrl = parsed.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 export const isMock = !parsed.FASHN_API_KEY;
-export const hasBlob = Boolean(parsed.BLOB_READ_WRITE_TOKEN);
+export const hasBlob = Boolean(blobToken);
 
 export const serverEnv = {
   fashnApiKey: parsed.FASHN_API_KEY ?? '',
-  blobToken: parsed.BLOB_READ_WRITE_TOKEN ?? ''
+  blobToken
 };
 
 export const publicFlags = {

@@ -12,6 +12,22 @@ interface Props {
   onPicked: (urls: string[]) => void;
 }
 
+async function readJsonResponse<T = any>(response: Response): Promise<T> {
+  const raw = await response.text();
+  const hasBody = raw.trim().length > 0;
+  if (!hasBody) {
+    if (response.ok) {
+      throw new Error("Upload endpoint returned an empty response.");
+    }
+    throw new Error(response.statusText || `Upload failed (${response.status})`);
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error(raw);
+  }
+}
+
 export default function ImagePicker({ label, help, multiple, onPicked }: Props) {
   const [uploading, setUploading] = useState(false);
   const [thumbs, setThumbs] = useState<string[]>([]);
@@ -28,9 +44,10 @@ export default function ImagePicker({ label, help, multiple, onPicked }: Props) 
           const fd = new FormData();
           fd.append("file", file);
           const r = await fetch("/api/upload", { method: "POST", body: fd });
-          const j = await r.json();
-          if (!r.ok) throw new Error(j.error || "Upload failed");
-          uploaded.push(j.url);
+          const payload = await readJsonResponse<{ url?: string; error?: string }>(r);
+          if (!r.ok) throw new Error(payload?.error || "Upload failed");
+          if (!payload?.url) throw new Error("Upload response missing a file URL.");
+          uploaded.push(payload.url);
         }
         setThumbs(uploaded);
         onPicked(uploaded);
