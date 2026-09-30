@@ -1,52 +1,53 @@
 # FitMimic
 
-FitMimic is a Next.js 14 starter for building virtual try-on experiences powered by the FASHN API. Upload a handful of selfies to create a reusable avatar, submit product or reference-model photos, then poll job results and download the generated looks.
+A virtual try-on prototype built with Next.js 14 and TypeScript. It integrates the third-party FASHN API through server-side routes and asynchronous job polling. Image generation is provided by FASHN, not an original model trained in this repository.
 
-## Getting started
+## How it works
+
+- Upload images and submit avatar or try-on requests through the application.
+- Server-side code submits prediction jobs to FASHN and retrieves their status.
+- The interface polls job status using SWR and displays returned images.
+- An avatar image URL is retained in browser local storage for reuse.
+
+The active API client requires a FASHN key. There is no working no-key demo path in the inspected application flow; existing mock-related flags should not be treated as one.
+
+## Local setup
 
 ```bash
 npm install
-npm run dev
 ```
 
-The app runs at [http://localhost:3000](http://localhost:3000).
+Create `.env.local` in the repository root:
 
-## Environment variables
-
-Create a `.env.local` file based on the template below:
-
-```
-FASHN_API_KEY=
-BLOB_READ_WRITE_TOKEN=
+```dotenv
+FASHN_API_KEY=replace_with_your_key
+BLOB_READ_WRITE_TOKEN=replace_with_your_blob_token
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-- **FASHN_API_KEY**: Required for live avatar creation and try-on jobs. When omitted, the app runs in mock mode and serves sample results.
-- **BLOB_READ_WRITE_TOKEN**: Optional. Enables uploads to Vercel Blob. In development without a token, uploads fall back to `public/uploads`.
-- **NEXT_PUBLIC_SITE_URL**: Used when constructing fallback upload URLs.
+- `FASHN_API_KEY` is required for avatar creation, try-on submission, and status requests. Keep it server-side; do not commit credentials.
+- `BLOB_READ_WRITE_TOKEN` enables public Vercel Blob uploads and is required by the upload implementation in production. For local development only, omit it to use `public/uploads` on disk.
+- `NEXT_PUBLIC_SITE_URL` supplies the base URL for local-file upload URLs. Its default is `http://localhost:3000`. An external provider cannot retrieve images from your localhost; use provider-accessible image URLs or public Blob storage for live requests.
+- `FASHN_BASE_URL` optionally overrides the REST API base; the code defaults to `https://api.fashn.ai`.
 
-Restart the dev server after editing environment variables.
+```bash
+npm run dev
+```
 
-## Features
+Open `http://localhost:3000`. Restart the development server after changing environment variables. Live calls require a configured provider account and may incur provider charges.
 
-- Avatar creation (3–8 selfies) with local storage for avatar reuse
-- Try-on jobs that accept either a product image or a reference model image
-- File uploads via Vercel Blob or filesystem fallback with drag-and-drop
-- SWR-based polling with inline status and toast notifications
-- Responsive result gallery with download and share actions
-- Mock mode with realistic latency and bundled sample outputs
-- Tailwind CSS design system and accessible spinner/loading states
+## Available checks
 
-## Scripts
+```bash
+npm run lint
+npm run typecheck
+npm run build
+```
 
-- `npm run dev` – Start the local development server
-- `npm run build` – Create a production build
-- `npm run start` – Run the production server
-- `npm run lint` – Lint with ESLint
-- `npm run typecheck` – Run TypeScript in strict mode
+These are the declared checks, not a report of passing results. No automated test script is declared in `package.json`. Live provider calls and deployment have not been verified as part of this documentation update.
 
-## Notes
+## Limitations and deployment considerations
 
-- FASHN API calls are executed exclusively from server-side API routes; keys never reach the client.
-- Mock mode is indicated with a banner across the UI.
-- Uploaded assets in development are saved under `public/uploads/` and served locally.
+This is a prototype and is not production-hardened. Before a public deployment, review authentication, rate limits, user-supplied URL fetching, upload validation, and error handling. Define consent, retention, deletion, and access controls for uploaded photos and generated images. The Blob upload path uses public access, and development uploads are served from `public/uploads`; do not use sensitive photos while evaluating the prototype.
+
+This description was checked against public commit `f3b4bf5adf223dea6ea82a3632a8c92b0518df32`. Provider compatibility and behaviour must be tested separately before relying on the integration.
